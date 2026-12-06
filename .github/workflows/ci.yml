@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint and vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Verify go.mod and go.sum are tidy
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+      - name: Lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.14.0
+      - name: Vet
+        run: go vet ./...
+      - name: Known vulnerabilities reached by the code
+        run: make vuln
+
+  test:
+    name: Test on Postgres ${{ matrix.postgres }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["16", "17", "18"]
+    services:
+      # Stock Postgres, no pgmq extension: the tests install pgmq from
+      # testdata/pgmq/pgmq.sql in databases of their own.
+      postgres:
+        image: postgres:${{ matrix.postgres }}-alpine
+        env:
+          POSTGRES_USER: pgmq
+          POSTGRES_PASSWORD: pgmq
+          POSTGRES_DB: pgmq
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pgmq -d pgmq"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Test
+        env:
+          TEST_DATABASE_URL: postgres://pgmq:pgmq@localhost:5432/pgmq?sslmode=disable
+        run: go test -race -count=1 ./...

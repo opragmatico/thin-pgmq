@@ -1,0 +1,12 @@
+# Test binaries and coverage profiles
+*.test
+*.out
+coverage.*
+*.coverprofile
+
+# A workspace that points at a local checkout of an application
+go.work
+go.work.sum
+
+.env
+.DS_Store
