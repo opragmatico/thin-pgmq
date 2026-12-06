@@ -68,4 +68,4 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/opragmatico/thin-pgmq => ../
+replace github.com/opragmatico/thin-pgmq => ../../../

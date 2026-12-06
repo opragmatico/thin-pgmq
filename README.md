@@ -37,7 +37,7 @@ The causes:
 - Messages are acknowledged by id alone, and a queue that is created again numbers its messages from 1 again.
 - A test helper is compiled into the package. That makes every importer build testcontainers, Docker's client and OpenTelemetry. A program that imports craigpastro/pgmq-go gets 59 requires in its `go.mod` and builds 155 non-standard packages. With this module, the counts are 7 and 31.
 
-[_compare](_compare) is the program that produced the table. It is a module of its own, so craigpastro/pgmq-go stays out of this one. Run it from that directory with `TEST_DATABASE_URL` set, as for the [tests](#tests).
+[internal/cmd/compare](internal/cmd/compare) is the program that produced the table. It is a module of its own, so craigpastro/pgmq-go stays out of this one. Run it from that directory with `TEST_DATABASE_URL` set, as for the [tests](#tests).
 
 ## What it guarantees
 

@@ -7,7 +7,7 @@
 //	TEST_DATABASE_URL=postgres://postgres@localhost:5432/postgres go run .
 //
 // It creates two throwaway databases with pgmq installed from
-// ../testdata/pgmq/pgmq.sql and drops them when it is done. craigpastro/pgmq-go
+// ../../../testdata/pgmq/pgmq.sql and drops them when it is done. craigpastro/pgmq-go
 // stays out of the module's own go.mod: this directory is a module of its own.
 package main
 
@@ -31,7 +31,7 @@ import (
 	pgmq "github.com/opragmatico/thin-pgmq"
 )
 
-const pgmqSQLPath = "../testdata/pgmq/pgmq.sql"
+const pgmqSQLPath = "../../../testdata/pgmq/pgmq.sql"
 
 type row struct {
 	scenario, upstream, ours string
