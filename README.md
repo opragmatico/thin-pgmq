@@ -1,6 +1,6 @@
 # thin-pgmq
 
-A Go client for [pgmq](https://github.com/pgmq/pgmq), the message queue made of Postgres tables and functions. It is written for workers that must never mistake a failure for an empty queue, or acknowledge a message other than the one they handled. The API follows [craigpastro/pgmq-go](https://github.com/craigpastro/pgmq-go), and the module depends on [pgx](https://github.com/jackc/pgx) alone.
+A Go client for [pgmq](https://github.com/pgmq/pgmq), the message queue made of Postgres tables and functions. It is written for workers that must never mistake a failure for an empty queue, or acknowledge a message other than the one they handled. The API follows a thin wrapper approach as [craigpastro/pgmq-go](https://github.com/craigpastro/pgmq-go), and the module depends on [pgx](https://github.com/jackc/pgx) alone.
 
 ```go
 import "github.com/opragmatico/thin-pgmq" // package pgmq
@@ -10,7 +10,7 @@ import "github.com/opragmatico/thin-pgmq" // package pgmq
 go get github.com/opragmatico/thin-pgmq
 ```
 
-## Why not craigpastro/pgmq-go
+## Why a new package?
 
 Both clients ran the same calls against Postgres 17 with pgmq 1.13.1 and pgx v5.13.0. craigpastro/pgmq-go was at 4f450ae, the head of its main branch in December 2026.
 

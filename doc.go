@@ -6,9 +6,10 @@
 // own writes, so a message can be sent with the row that caused it, or
 // deleted with the work it led to.
 //
-// The API follows github.com/craigpastro/pgmq-go. It differs where that
-// client loses errors, fails on what pgmq returns or acts on the wrong
-// message, and where a mistake would otherwise go unnoticed:
+// The API follows a thin wrapper approach as github.com/craigpastro/pgmq-go.
+// It differs where that client loses errors, fails on what pgmq returns or
+// acts on the wrong message, and where a mistake would otherwise go
+// unnoticed:
 //
 //   - Every error Postgres raises comes back as an error. A query that fails
 //     while it runs (a queue that doesn't exist, a statement timeout, an
