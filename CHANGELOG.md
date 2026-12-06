@@ -2,6 +2,10 @@
 
 Every release is a tag `vX.Y.Z`. Until v1, a minor release may break the API; its entry says what changed and how to follow.
 
+## v0.1.1 — 2026-12-06
+
+Documentation only: the README and the package doc describe the API as a thin wrapper, as craigpastro/pgmq-go is.
+
 ## v0.1.0 — 2026-12-06
 
 First release, as `github.com/opragmatico/thin-pgmq` (package `pgmq`).
