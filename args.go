@@ -69,11 +69,10 @@ func checkQty(qty int) (int32, error) {
 	return int32(qty), nil //nolint:gosec // qty is in range: checked above
 }
 
-// body returns msg as the text of a jsonb parameter. A string parameter is
-// sent as the JSON itself over both protocols, where a []byte would go as
-// bytea over the simple protocol. Invalid JSON, and an empty message, are
-// refused here rather than by the server, which would abort the caller's
-// transaction.
+// body returns msg as the text of a jsonb parameter: as a string, the JSON
+// reaches the server as text over both protocols, whatever type pgx would
+// pick for the bytes. Invalid JSON, and an empty message, are refused here
+// rather than by the server, which would abort the caller's transaction.
 func body(msg json.RawMessage) (string, error) {
 	if !json.Valid(msg) {
 		return "", fmt.Errorf("%w: message is not valid JSON", ErrInvalidArgument)
