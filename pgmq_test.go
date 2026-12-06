@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -130,6 +131,14 @@ func calls() map[string]func(ctx context.Context, db pgmq.DB, q string) error {
 		},
 		"SetVisibilityTimeout": func(ctx context.Context, db pgmq.DB, q string) error {
 			_, err := pgmq.SetVisibilityTimeout(ctx, db, q, 1, time.Minute)
+			return err
+		},
+		"PurgeQueue": func(ctx context.Context, db pgmq.DB, q string) error {
+			_, err := pgmq.PurgeQueue(ctx, db, q)
+			return err
+		},
+		"Metrics": func(ctx context.Context, db pgmq.DB, q string) error {
+			_, err := pgmq.Metrics(ctx, db, q)
 			return err
 		},
 		"DeleteRef": func(ctx context.Context, db pgmq.DB, q string) error {
@@ -810,4 +819,126 @@ func TestQueues(t *testing.T) {
 			t.Errorf("drop again: err = %v, want ErrQueueNotFound", err)
 		}
 	})
+}
+
+// TestMetrics: Metrics counts a queue's messages, visible and hidden.
+func TestMetrics(t *testing.T) {
+	eachSetup(t, func(t *testing.T, s setup) {
+		ctx := context.Background()
+		q := newQueue(t, s.pool)
+		empty := newQueue(t, s.pool)
+		for range 3 {
+			send(t, s.pool, q, `{"n": 1}`)
+		}
+		read(t, s.pool, q)
+
+		m, err := pgmq.Metrics(ctx, s.pool, q)
+		if err != nil {
+			t.Fatalf("Metrics: %v", err)
+		}
+		if m.Queue != q || m.Length != 3 || m.VisibleLength != 2 || m.TotalMessages != 3 || m.ScrapeTime.IsZero() {
+			t.Errorf("Metrics(%q) = %+v; want 3 messages, 2 visible, 3 in all", q, m)
+		}
+		if m.OldestMessageAge < 0 || m.NewestMessageAge > m.OldestMessageAge {
+			t.Errorf("Metrics(%q): newest %v, oldest %v", q, m.NewestMessageAge, m.OldestMessageAge)
+		}
+
+		m, err = pgmq.Metrics(ctx, s.pool, empty)
+		if err != nil {
+			t.Fatalf("Metrics of an empty queue: %v", err)
+		}
+		if m.Length != 0 || m.TotalMessages != 0 || m.OldestMessageAge != 0 {
+			t.Errorf("Metrics(%q) = %+v; want an empty queue", empty, m)
+		}
+
+	})
+}
+
+// TestPurgeQueue: PurgeQueue deletes every message, hidden ones included,
+// reports how many, and leaves the archive alone.
+func TestPurgeQueue(t *testing.T) {
+	eachSetup(t, func(t *testing.T, s setup) {
+		ctx := context.Background()
+		q := newQueue(t, s.pool)
+		archived := send(t, s.pool, q, `{"n": 1}`)
+		if ok, err := pgmq.Archive(ctx, s.pool, q, archived); !ok || err != nil {
+			t.Fatalf("archive: %v, %v", ok, err)
+		}
+		for range 3 {
+			send(t, s.pool, q, `{"n": 2}`)
+		}
+		read(t, s.pool, q)
+
+		n, err := pgmq.PurgeQueue(ctx, s.pool, q)
+		if err != nil || n != 3 {
+			t.Fatalf("PurgeQueue = %d, %v; want 3", n, err)
+		}
+		if got := count(t, s.pool, q); got != 0 {
+			t.Errorf("after PurgeQueue the queue holds %d messages", got)
+		}
+		var inArchive int
+		sql := "SELECT count(*) FROM " + pgx.Identifier{"pgmq", "a_" + q}.Sanitize()
+		if err := s.pool.QueryRow(ctx, sql).Scan(&inArchive); err != nil || inArchive != 1 {
+			t.Errorf("archive holds %d messages (%v), want 1", inArchive, err)
+		}
+		if n, err := pgmq.PurgeQueue(ctx, s.pool, q); n != 0 || err != nil {
+			t.Errorf("PurgeQueue of an empty queue = %d, %v; want 0", n, err)
+		}
+		id := send(t, s.pool, q, `{"n": 3}`)
+		if id != 5 {
+			t.Errorf("first id after a purge = %d, want 5: ids keep counting", id)
+		}
+	})
+}
+
+// TestMetricsAll: MetricsAll reports every queue, and leaves out a queue
+// listed in pgmq.meta whose table is gone, as for a queue dropped while it
+// runs, where pgmq.metrics_all fails as a whole; in a transaction, the
+// transaction stays usable. Each run has a database of its own: MetricsAll
+// reads every queue, and other tests lock theirs.
+func TestMetricsAll(t *testing.T) {
+	for _, mode := range []pgx.QueryExecMode{pgx.QueryExecModeCacheStatement, pgx.QueryExecModeSimpleProtocol} {
+		t.Run(mode.String(), func(t *testing.T) {
+			t.Parallel()
+			pool := isolated(t, "", mode, 4)
+			ctx := context.Background()
+			live := newQueue(t, pool)
+			empty := newQueue(t, pool)
+			gone := newQueue(t, pool)
+			for range 2 {
+				send(t, pool, live, `{"n": 1}`)
+			}
+			if _, err := pool.Exec(ctx, "DROP TABLE "+pgx.Identifier{"pgmq", "q_" + gone}.Sanitize()); err != nil {
+				t.Fatalf("drop the queue's table: %v", err)
+			}
+			if _, err := pool.Exec(ctx, "SELECT * FROM pgmq.metrics_all()"); pgCode(err) != "42P01" {
+				t.Errorf("pgmq.metrics_all: err = %v, want it to fail with 42P01", err)
+			}
+
+			check := func(name string, db pgmq.DB) {
+				t.Helper()
+				all, err := pgmq.MetricsAll(ctx, db)
+				if err != nil {
+					t.Fatalf("%s: MetricsAll: %v", name, err)
+				}
+				lengths := map[string]int64{}
+				for _, m := range all {
+					lengths[m.Queue] = m.Length
+				}
+				want := map[string]int64{live: 2, empty: 0}
+				if !reflect.DeepEqual(lengths, want) {
+					t.Errorf("%s: MetricsAll lengths = %v, want %v", name, lengths, want)
+				}
+			}
+			check("pool", pool)
+			err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+				check("transaction", tx)
+				_, err := pgmq.Send(ctx, tx, live, json.RawMessage(`{"after": "metrics"}`))
+				return err
+			})
+			if err != nil {
+				t.Errorf("transaction after MetricsAll: %v", err)
+			}
+		})
+	}
 }

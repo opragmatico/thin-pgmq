@@ -101,6 +101,9 @@ The read stays outside the transaction. Inside it, a rollback would also undo th
 | `CreateQueue`, `CreateUnloggedQueue` | `create`, `create_unlogged` | |
 | `DropQueue` | `drop_queue` | A missing queue is `ErrQueueNotFound`. |
 | `ListQueues` | `list_queues` | |
+| `PurgeQueue` | `purge_queue` | Deletes every message and returns how many; the archive stays. |
+| `Metrics` | `metrics` | Lengths, message ages and totals for one queue. |
+| `MetricsAll` | `metrics` for each queue | Leaves out a queue dropped while it runs, where `metrics_all` fails as a whole. |
 | `Send`, `SendWithDelay` | `send` | Returns the message id. |
 | `SendBatch`, `SendBatchWithDelay` | `send_batch` | Sends all or none. An empty batch makes no query. |
 | `Read`, `ReadBatch` | `read` | `vt` must be positive. |
@@ -137,7 +140,7 @@ Make handlers tolerate a second delivery; `DeleteRef` reporting false is the nor
 | `SendWithDelayTimestamp`, `SendBatchWithDelayTimestamp` | `SendWithDelay(ctx, db, queue, msg, time.Until(t))` |
 | `NewPgxPool`, `CreatePGMQExtension` | `pgxpool.New`; `CREATE EXTENSION pgmq` |
 
-`Message` has the same fields. New in this module: `ReadWithPoll`, `ListQueues`, the `Ref` functions, `ErrQueueNotFound` and `ErrInvalidArgument`.
+`Message` has the same fields. New in this module: `ReadWithPoll`, `ListQueues`, `PurgeQueue`, `Metrics`, `MetricsAll`, the `Ref` functions, `ErrQueueNotFound` and `ErrInvalidArgument`.
 
 ## Tests
 

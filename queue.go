@@ -48,6 +48,26 @@ func DropQueue(ctx context.Context, db DB, queue string) error {
 	return nil
 }
 
+// PurgeQueue deletes every message in the queue, visible or not, and returns
+// how many there were. The queue's archive is left alone.
+//
+// pgmq empties the table with TRUNCATE, which waits for every transaction
+// that has used the queue to end and then, until the purge's own transaction
+// ends, blocks every send, read and acknowledgement on it. The count is
+// taken just before, so a message sent in between is deleted without being
+// counted.
+func PurgeQueue(ctx context.Context, db DB, queue string) (int64, error) {
+	const op = "purge queue"
+	if err := checkQueue(queue); err != nil {
+		return 0, wrap(op, queue, err)
+	}
+	var n int64
+	if err := db.QueryRow(ctx, "SELECT pgmq.purge_queue($1::text)", queue).Scan(&n); err != nil {
+		return 0, wrap(op, queue, err)
+	}
+	return n, nil
+}
+
 // ListQueues returns every queue in the database.
 func ListQueues(ctx context.Context, db DB) ([]Queue, error) {
 	const op = "list queues"
