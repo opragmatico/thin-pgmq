@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/saasformula/pgmq-go"
+	pgmq "github.com/opragmatico/thin-pgmq"
 )
 
 // envVar names a Postgres URL whose user may create databases. Without it

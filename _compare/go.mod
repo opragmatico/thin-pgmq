@@ -5,7 +5,7 @@ go 1.26.0
 require (
 	github.com/craigpastro/pgmq-go v0.6.1-0.20260617212235-4f450ae14041
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/saasformula/pgmq-go v0.0.0
+	github.com/opragmatico/thin-pgmq v0.0.0
 )
 
 require (
@@ -68,4 +68,4 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/saasformula/pgmq-go => ../
+replace github.com/opragmatico/thin-pgmq => ../

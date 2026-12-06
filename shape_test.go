@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/saasformula/pgmq-go"
+	pgmq "github.com/opragmatico/thin-pgmq"
 )
 
 // laterRelease stands for a pgmq release that adds a column to the messages

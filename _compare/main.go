@@ -28,7 +28,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/saasformula/pgmq-go"
+	pgmq "github.com/opragmatico/thin-pgmq"
 )
 
 const pgmqSQLPath = "../testdata/pgmq/pgmq.sql"
@@ -82,7 +82,7 @@ func run() error {
 	}
 	rows = append(rows, r)
 
-	fmt.Println("| Scenario | craigpastro/pgmq-go | saasformula/pgmq-go |")
+	fmt.Println("| Scenario | craigpastro/pgmq-go | thin-pgmq |")
 	fmt.Println("|---|---|---|")
 	for _, r := range rows {
 		fmt.Printf("| %s | %s | %s |\n", r.scenario, cell(r.upstream), cell(r.ours))

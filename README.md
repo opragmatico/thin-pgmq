@@ -1,15 +1,13 @@
-# pgmq-go
+# thin-pgmq
 
 A Go client for [pgmq](https://github.com/pgmq/pgmq), the message queue made of Postgres tables and functions. It is written for workers that must never mistake a failure for an empty queue, or acknowledge a message other than the one they handled. The API follows [craigpastro/pgmq-go](https://github.com/craigpastro/pgmq-go), and the module depends on [pgx](https://github.com/jackc/pgx) alone.
 
 ```go
-import "github.com/saasformula/pgmq-go"
+import "github.com/opragmatico/thin-pgmq" // package pgmq
 ```
 
-The repository is private, so tell the Go tool not to look for it in the public proxy:
-
 ```bash
-go env -w GOPRIVATE=github.com/saasformula/*
+go get github.com/opragmatico/thin-pgmq
 ```
 
 ## Why not craigpastro/pgmq-go
@@ -155,3 +153,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/postgres?sslmode=disable ma
 ```
 
 Every database test runs twice: once with prepared statements and once over the simple protocol. CI runs the tests on Postgres 16, 17 and 18. Before pushing, run `make lint vet test-unit`; [AGENTS.md](AGENTS.md) has the rest of the rules.
+
+## License
+
+MIT, in [LICENSE](LICENSE). The pgmq SQL in [testdata/pgmq](testdata/pgmq) is pgmq's own, under the PostgreSQL License.

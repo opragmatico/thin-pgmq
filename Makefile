@@ -1,7 +1,6 @@
 SHELL := /bin/bash
 
-# Tools run at pinned versions so local and CI results match. Keep them at
-# the versions saas-go pins.
+# Tools run at pinned versions so local and CI results match.
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
 GOVULNCHECK   := go run golang.org/x/vuln/cmd/govulncheck@v1.9.0
 

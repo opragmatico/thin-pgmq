@@ -34,4 +34,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/saasformula/pgmq-go
+        - github.com/opragmatico/thin-pgmq

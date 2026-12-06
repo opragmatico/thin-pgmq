@@ -1,6 +1,6 @@
-# pgmq-go
+# thin-pgmq
 
-What the module holds, and how it differs from craigpastro/pgmq-go: [README.md](README.md). The rules below bind for this codebase; they follow [saas-go](https://github.com/saasformula/saas-go)'s, extend Effective Go and the Uber Go style guide, and win where they disagree.
+What the module holds, and how it differs from craigpastro/pgmq-go: [README.md](README.md). The rules below bind for this codebase; they extend Effective Go and the Uber Go style guide, and win where they disagree.
 
 ## Scope
 

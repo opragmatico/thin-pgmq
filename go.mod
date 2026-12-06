@@ -1,4 +1,4 @@
-module github.com/saasformula/pgmq-go
+module github.com/opragmatico/thin-pgmq
 
 go 1.26.0
 
